@@ -1,11 +1,12 @@
-<?xml version="1.0" encoding="UTF-8"?>
+<?xml version="1.0" encoding="UTF-8" ?>
 <Flow xmlns="http://soap.sforce.com/2006/04/metadata">
     <apiVersion>67.0</apiVersion>
     <areMetricsLoggedToDataCloud>false</areMetricsLoggedToDataCloud>
     <customProperties>
         <name>ScreenProgressIndicator</name>
         <value>
-            <stringValue>{&quot;location&quot;:&quot;top&quot;,&quot;type&quot;:&quot;simple&quot;}</stringValue>
+            <stringValue
+      >{&quot;location&quot;:&quot;top&quot;,&quot;type&quot;:&quot;simple&quot;}</stringValue>
         </value>
     </customProperties>
     <decisions>
@@ -21,7 +22,8 @@
             <name>yes</name>
             <conditionLogic>and</conditionLogic>
             <conditions>
-                <leftValueReference>Check_Existing_Object_Permission</leftValueReference>
+                <leftValueReference
+        >Check_Existing_Object_Permission</leftValueReference>
                 <operator>IsNull</operator>
                 <rightValue>
                     <booleanValue>false</booleanValue>
@@ -45,9 +47,11 @@
     <formulas>
         <name>FieldPermissionPath</name>
         <dataType>String</dataType>
-        <expression>{!Open_FLS_Findings.firstSelectedRow.Object_API_Name__c} &amp; &quot;.&quot; &amp; {!Open_FLS_Findings.firstSelectedRow.Field_Or_Component_Name__c}</expression>
+        <expression
+    >{!Open_FLS_Findings.firstSelectedRow.Object_API_Name__c} &amp; &quot;.&quot; &amp; {!Open_FLS_Findings.firstSelectedRow.Field_Or_Component_Name__c}</expression>
     </formulas>
-    <interviewLabel>Remediate Missing FLS {!$Flow.CurrentDateTime}</interviewLabel>
+    <interviewLabel
+  >Remediate Missing FLS {!$Flow.CurrentDateTime}</interviewLabel>
     <label>Remediate Missing FLS</label>
     <processMetadataValues>
         <name>BuilderType</name>
@@ -71,11 +75,14 @@
     <recordCreates>
         <name>Grant_Field_Permission</name>
         <label>Grant Field Permission</label>
-        <locationX>638</locationX>
-        <locationY>1110</locationY>
+        <locationX>562</locationX>
+        <locationY>1162</locationY>
         <connector>
             <targetReference>Remediation_Complete</targetReference>
         </connector>
+        <faultConnector>
+            <targetReference>error_screen</targetReference>
+        </faultConnector>
         <inputAssignments>
             <field>Field</field>
             <value>
@@ -91,7 +98,7 @@
         <inputAssignments>
             <field>PermissionsEdit</field>
             <value>
-                <booleanValue>true</booleanValue>
+                <booleanValue>false</booleanValue>
             </value>
         </inputAssignments>
         <inputAssignments>
@@ -103,7 +110,8 @@
         <inputAssignments>
             <field>SobjectType</field>
             <value>
-                <elementReference>Open_FLS_Findings.firstSelectedRow.Object_API_Name__c</elementReference>
+                <elementReference
+        >Open_FLS_Findings.firstSelectedRow.Object_API_Name__c</elementReference>
             </value>
         </inputAssignments>
         <object>FieldPermissions</object>
@@ -112,11 +120,14 @@
     <recordCreates>
         <name>Grant_Field_Permission_0</name>
         <label>Grant Field Permission</label>
-        <locationX>897</locationX>
-        <locationY>933</locationY>
+        <locationX>755</locationX>
+        <locationY>1021</locationY>
         <connector>
             <targetReference>Remediation_Complete</targetReference>
         </connector>
+        <faultConnector>
+            <targetReference>error_screen</targetReference>
+        </faultConnector>
         <inputAssignments>
             <field>Field</field>
             <value>
@@ -132,7 +143,7 @@
         <inputAssignments>
             <field>PermissionsEdit</field>
             <value>
-                <booleanValue>true</booleanValue>
+                <booleanValue>false</booleanValue>
             </value>
         </inputAssignments>
         <inputAssignments>
@@ -144,7 +155,8 @@
         <inputAssignments>
             <field>SobjectType</field>
             <value>
-                <elementReference>Open_FLS_Findings.firstSelectedRow.Object_API_Name__c</elementReference>
+                <elementReference
+        >Open_FLS_Findings.firstSelectedRow.Object_API_Name__c</elementReference>
             </value>
         </inputAssignments>
         <object>FieldPermissions</object>
@@ -153,11 +165,14 @@
     <recordCreates>
         <name>Grant_Object_Permission</name>
         <label>Grant Object Permission</label>
-        <locationX>638</locationX>
-        <locationY>922</locationY>
+        <locationX>563</locationX>
+        <locationY>776</locationY>
         <connector>
             <targetReference>Grant_Field_Permission</targetReference>
         </connector>
+        <faultConnector>
+            <targetReference>error_screen</targetReference>
+        </faultConnector>
         <inputAssignments>
             <field>ParentId</field>
             <value>
@@ -167,7 +182,7 @@
         <inputAssignments>
             <field>PermissionsEdit</field>
             <value>
-                <booleanValue>true</booleanValue>
+                <booleanValue>false</booleanValue>
             </value>
         </inputAssignments>
         <inputAssignments>
@@ -191,7 +206,8 @@
         <inputAssignments>
             <field>SobjectType</field>
             <value>
-                <elementReference>Open_FLS_Findings.firstSelectedRow.Object_API_Name__c</elementReference>
+                <elementReference
+        >Open_FLS_Findings.firstSelectedRow.Object_API_Name__c</elementReference>
             </value>
         </inputAssignments>
         <object>ObjectPermissions</object>
@@ -202,10 +218,14 @@
         <label>Check Existing Object Permission</label>
         <locationX>755</locationX>
         <locationY>616</locationY>
-        <assignNullValuesIfNoRecordsFound>false</assignNullValuesIfNoRecordsFound>
+        <assignNullValuesIfNoRecordsFound
+    >false</assignNullValuesIfNoRecordsFound>
         <connector>
             <targetReference>Object_Permission_Exists</targetReference>
         </connector>
+        <faultConnector>
+            <targetReference>error_screen</targetReference>
+        </faultConnector>
         <filterLogic>and</filterLogic>
         <filters>
             <field>ParentId</field>
@@ -218,7 +238,8 @@
             <field>SobjectType</field>
             <operator>EqualTo</operator>
             <value>
-                <elementReference>Open_FLS_Findings.firstSelectedRow.Object_API_Name__c</elementReference>
+                <elementReference
+        >Open_FLS_Findings.firstSelectedRow.Object_API_Name__c</elementReference>
             </value>
         </filters>
         <getFirstRecordOnly>true</getFirstRecordOnly>
@@ -228,12 +249,16 @@
     <recordLookups>
         <name>Get_All_Permission_Sets</name>
         <label>Get All Permission Sets</label>
-        <locationX>495</locationX>
-        <locationY>434</locationY>
-        <assignNullValuesIfNoRecordsFound>false</assignNullValuesIfNoRecordsFound>
+        <locationX>502</locationX>
+        <locationY>435</locationY>
+        <assignNullValuesIfNoRecordsFound
+    >false</assignNullValuesIfNoRecordsFound>
         <connector>
             <targetReference>Choose_Permission_Set</targetReference>
         </connector>
+        <faultConnector>
+            <targetReference>error_screen</targetReference>
+        </faultConnector>
         <filterLogic>and</filterLogic>
         <filters>
             <field>IsOwnedByProfile</field>
@@ -249,12 +274,16 @@
     <recordLookups>
         <name>Get_Open_FLS_Findings</name>
         <label>Get Open FLS Findings</label>
-        <locationX>281</locationX>
-        <locationY>257</locationY>
-        <assignNullValuesIfNoRecordsFound>false</assignNullValuesIfNoRecordsFound>
+        <locationX>403</locationX>
+        <locationY>169</locationY>
+        <assignNullValuesIfNoRecordsFound
+    >false</assignNullValuesIfNoRecordsFound>
         <connector>
             <targetReference>Select_Finding_to_Remediate</targetReference>
         </connector>
+        <faultConnector>
+            <targetReference>error_screen</targetReference>
+        </faultConnector>
         <filterLogic>and</filterLogic>
         <filters>
             <field>Rule_Name__c</field>
@@ -263,15 +292,42 @@
                 <stringValue>Missing Field Level Security</stringValue>
             </value>
         </filters>
+        <filters>
+            <field>Scan_Date__c</field>
+            <operator>EqualTo</operator>
+            <value>
+                <elementReference
+        >Latest_scan_only.Scan_Date__c</elementReference>
+            </value>
+        </filters>
         <getFirstRecordOnly>false</getFirstRecordOnly>
         <object>Audit_Finding__c</object>
+        <storeOutputAutomatically>true</storeOutputAutomatically>
+    </recordLookups>
+    <recordLookups>
+        <name>Latest_scan_only</name>
+        <label>Latest scan only</label>
+        <locationX>136</locationX>
+        <locationY>232</locationY>
+        <assignNullValuesIfNoRecordsFound
+    >false</assignNullValuesIfNoRecordsFound>
+        <connector>
+            <targetReference>Get_Open_FLS_Findings</targetReference>
+        </connector>
+        <faultConnector>
+            <targetReference>error_screen</targetReference>
+        </faultConnector>
+        <getFirstRecordOnly>true</getFirstRecordOnly>
+        <object>Audit_Finding__c</object>
+        <sortField>Scan_Date__c</sortField>
+        <sortOrder>Desc</sortOrder>
         <storeOutputAutomatically>true</storeOutputAutomatically>
     </recordLookups>
     <screens>
         <name>Choose_Permission_Set</name>
         <label>Choose Permission Set</label>
-        <locationX>495</locationX>
-        <locationY>616</locationY>
+        <locationX>750</locationX>
+        <locationY>433</locationY>
         <allowBack>true</allowBack>
         <allowFinish>true</allowFinish>
         <allowPause>true</allowPause>
@@ -284,8 +340,9 @@
             <dataType>String</dataType>
             <fieldText>Select a Permission Set</fieldText>
             <fieldType>DropdownBox</fieldType>
-            <inputsOnNextNavToAssocScrn>UseStoredValues</inputsOnNextNavToAssocScrn>
-            <isRequired>false</isRequired>
+            <inputsOnNextNavToAssocScrn
+      >UseStoredValues</inputsOnNextNavToAssocScrn>
+            <isRequired>true</isRequired>
             <styleProperties>
                 <verticalAlignment>
                     <stringValue>top</stringValue>
@@ -297,7 +354,32 @@
         </fields>
         <fields>
             <name>display_text</name>
-            <fieldText>&lt;p&gt;You are granting Read/Edit access to: {!Open_FLS_Findings.firstSelectedRow.Field_Or_Component_Name__c} on {!Open_FLS_Findings.firstSelectedRow.Object_API_Name__c}&lt;/p&gt;</fieldText>
+            <fieldText
+      >&lt;p&gt;You are granting Read access to: {!Open_FLS_Findings.firstSelectedRow.Field_Or_Component_Name__c} on {!Open_FLS_Findings.firstSelectedRow.Object_API_Name__c}&lt;/p&gt;</fieldText>
+            <fieldType>DisplayText</fieldType>
+            <styleProperties>
+                <verticalAlignment>
+                    <stringValue>top</stringValue>
+                </verticalAlignment>
+                <width>
+                    <stringValue>12</stringValue>
+                </width>
+            </styleProperties>
+        </fields>
+        <showFooter>true</showFooter>
+        <showHeader>true</showHeader>
+    </screens>
+    <screens>
+        <name>error_screen</name>
+        <label>error screen</label>
+        <locationX>219</locationX>
+        <locationY>871</locationY>
+        <allowBack>true</allowBack>
+        <allowFinish>true</allowFinish>
+        <allowPause>true</allowPause>
+        <fields>
+            <name>err_msg</name>
+            <fieldText>&lt;p&gt;{!$Flow.FaultMessage}&lt;/p&gt;</fieldText>
             <fieldType>DisplayText</fieldType>
             <styleProperties>
                 <verticalAlignment>
@@ -321,7 +403,8 @@
         <allowPause>true</allowPause>
         <fields>
             <name>DISPLAY</name>
-            <fieldText>&lt;p&gt;Field-Level Security has been successfully granted for {!Open_FLS_Findings.firstSelectedRow.Field_Or_Component_Name__c} on {!Open_FLS_Findings.firstSelectedRow.Object_API_Name__c}. The finding will be resolved on the next audit scan.&lt;/p&gt;</fieldText>
+            <fieldText
+      >&lt;p&gt;Field-Level Security has been successfully granted for {!Open_FLS_Findings.firstSelectedRow.Field_Or_Component_Name__c} on {!Open_FLS_Findings.firstSelectedRow.Object_API_Name__c}. The finding will be resolved on the next audit scan.&lt;/p&gt;</fieldText>
             <fieldType>DisplayText</fieldType>
             <styleProperties>
                 <verticalAlignment>
@@ -338,8 +421,8 @@
     <screens>
         <name>Select_Finding_to_Remediate</name>
         <label>Select Finding to Remediate</label>
-        <locationX>274</locationX>
-        <locationY>435</locationY>
+        <locationX>495</locationX>
+        <locationY>278</locationY>
         <allowBack>true</allowBack>
         <allowFinish>true</allowFinish>
         <allowPause>true</allowPause>
@@ -381,8 +464,10 @@
             <inputParameters>
                 <name>keyField</name>
                 <value>
-                    <complexValue>{&quot;dataType&quot;:&quot;SObject&quot;,&quot;objectType&quot;:&quot;Audit_Finding__c&quot;,&quot;fieldReferences&quot;:[&quot;Id&quot;],&quot;elementReference&quot;:&quot;Get_Open_FLS_Findings&quot;}</complexValue>
-                    <complexValueType>ComplexObjectFieldDetails</complexValueType>
+                    <complexValue
+          >{&quot;dataType&quot;:&quot;SObject&quot;,&quot;objectType&quot;:&quot;Audit_Finding__c&quot;,&quot;fieldReferences&quot;:[&quot;Id&quot;],&quot;elementReference&quot;:&quot;Get_Open_FLS_Findings&quot;}</complexValue>
+                    <complexValueType
+          >ComplexObjectFieldDetails</complexValueType>
                 </value>
             </inputParameters>
             <inputParameters>
@@ -394,14 +479,17 @@
             <inputParameters>
                 <name>columns</name>
                 <value>
-                    <stringValue>[{&quot;apiName&quot;:&quot;Object_API_Name__c&quot;,&quot;guid&quot;:&quot;column-b197&quot;,&quot;editable&quot;:false,&quot;hasCustomHeaderLabel&quot;:false,&quot;customHeaderLabel&quot;:&quot;&quot;,&quot;wrapText&quot;:true,&quot;order&quot;:0,&quot;sortable&quot;:false,&quot;label&quot;:&quot;Object API Name&quot;,&quot;type&quot;:&quot;text&quot;},{&quot;apiName&quot;:&quot;Field_Or_Component_Name__c&quot;,&quot;guid&quot;:&quot;column-2beb&quot;,&quot;editable&quot;:false,&quot;hasCustomHeaderLabel&quot;:false,&quot;customHeaderLabel&quot;:&quot;&quot;,&quot;wrapText&quot;:true,&quot;order&quot;:1,&quot;sortable&quot;:false,&quot;label&quot;:&quot;Field Or Component Name&quot;,&quot;type&quot;:&quot;text&quot;},{&quot;apiName&quot;:&quot;Issue_Description__c&quot;,&quot;guid&quot;:&quot;column-b851&quot;,&quot;editable&quot;:false,&quot;hasCustomHeaderLabel&quot;:false,&quot;customHeaderLabel&quot;:&quot;&quot;,&quot;wrapText&quot;:true,&quot;order&quot;:2,&quot;sortable&quot;:false,&quot;label&quot;:&quot;Issue Description&quot;,&quot;type&quot;:&quot;text&quot;}]</stringValue>
+                    <stringValue
+          >[{&quot;apiName&quot;:&quot;Object_API_Name__c&quot;,&quot;guid&quot;:&quot;column-b197&quot;,&quot;editable&quot;:false,&quot;hasCustomHeaderLabel&quot;:false,&quot;customHeaderLabel&quot;:&quot;&quot;,&quot;wrapText&quot;:true,&quot;order&quot;:0,&quot;sortable&quot;:false,&quot;label&quot;:&quot;Object API Name&quot;,&quot;type&quot;:&quot;text&quot;},{&quot;apiName&quot;:&quot;Field_Or_Component_Name__c&quot;,&quot;guid&quot;:&quot;column-2beb&quot;,&quot;editable&quot;:false,&quot;hasCustomHeaderLabel&quot;:false,&quot;customHeaderLabel&quot;:&quot;&quot;,&quot;wrapText&quot;:true,&quot;order&quot;:1,&quot;sortable&quot;:false,&quot;label&quot;:&quot;Field Or Component Name&quot;,&quot;type&quot;:&quot;text&quot;},{&quot;apiName&quot;:&quot;Issue_Description__c&quot;,&quot;guid&quot;:&quot;column-b851&quot;,&quot;editable&quot;:false,&quot;hasCustomHeaderLabel&quot;:false,&quot;customHeaderLabel&quot;:&quot;&quot;,&quot;wrapText&quot;:true,&quot;order&quot;:2,&quot;sortable&quot;:false,&quot;label&quot;:&quot;Issue Description&quot;,&quot;type&quot;:&quot;text&quot;}]</stringValue>
                 </value>
             </inputParameters>
             <inputParameters>
                 <name>columnReferences</name>
                 <value>
-                    <complexValue>{&quot;dataType&quot;:&quot;SObject&quot;,&quot;objectType&quot;:&quot;Audit_Finding__c&quot;,&quot;fieldReferences&quot;:[&quot;Object_API_Name__c&quot;,&quot;Field_Or_Component_Name__c&quot;,&quot;Issue_Description__c&quot;],&quot;elementReference&quot;:&quot;Get_Open_FLS_Findings&quot;}</complexValue>
-                    <complexValueType>ComplexObjectFieldDetails</complexValueType>
+                    <complexValue
+          >{&quot;dataType&quot;:&quot;SObject&quot;,&quot;objectType&quot;:&quot;Audit_Finding__c&quot;,&quot;fieldReferences&quot;:[&quot;Object_API_Name__c&quot;,&quot;Field_Or_Component_Name__c&quot;,&quot;Issue_Description__c&quot;],&quot;elementReference&quot;:&quot;Get_Open_FLS_Findings&quot;}</complexValue>
+                    <complexValueType
+          >ComplexObjectFieldDetails</complexValueType>
                 </value>
             </inputParameters>
             <inputParameters>
@@ -410,7 +498,8 @@
                     <numberValue>1.0</numberValue>
                 </value>
             </inputParameters>
-            <inputsOnNextNavToAssocScrn>UseStoredValues</inputsOnNextNavToAssocScrn>
+            <inputsOnNextNavToAssocScrn
+      >UseStoredValues</inputsOnNextNavToAssocScrn>
             <isRequired>true</isRequired>
             <storeOutputAutomatically>true</storeOutputAutomatically>
             <styleProperties>
@@ -429,7 +518,7 @@
         <locationX>155</locationX>
         <locationY>50</locationY>
         <connector>
-            <targetReference>Get_Open_FLS_Findings</targetReference>
+            <targetReference>Latest_scan_only</targetReference>
         </connector>
     </start>
     <status>Active</status>

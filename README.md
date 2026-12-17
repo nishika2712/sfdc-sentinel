@@ -27,12 +27,12 @@ The tool covers the full audit lifecycle: **detect → fix → verify** — all 
 
 ### Audit Rules (v1)
 
-| Rule                         | Severity | Category     | Detection Method                                                                                                 |
-| ---------------------------- | -------- | ------------ | ---------------------------------------------------------------------------------------------------------------- |
-| Missing Field Level Security | High     | Security     | SOQL on `FieldPermissions` — flags custom fields with zero access grants across all profiles and permission sets |
-| Low Test Coverage            | Medium   | Code Quality | Tooling API → `ApexCodeCoverageAggregate` — flags Apex classes below the 75% threshold                           |
-| Flow No Fault Path           | Medium   | Automation   | Tooling API → Flow metadata — flags active flows with record or action elements and no fault connector defined   |
-| SOQL In Loop                 | High     | Code Quality | Tooling API → `ApexClass` body — regex static analysis detecting SOQL inside for/while loops                     |
+| Rule                         | Severity | Category     | Detection Method                                                                                                                       |
+| ---------------------------- | -------- | ------------ | -------------------------------------------------------------------------------------------------------------------------------------- |
+| Missing Field Level Security | High     | Security     | SOQL on `FieldPermissions` — flags custom fields with zero access grants across all profiles and permission sets                       |
+| Low Test Coverage            | Medium   | Code Quality | Tooling API → `ApexCodeCoverageAggregate` — flags Apex classes below the 75% threshold                                                 |
+| Flow No Fault Path           | Medium   | Automation   | Tooling API → Flow metadata — flags active screen and autolaunched flows with record or action elements and no fault connector defined |
+| SOQL In Loop                 | High     | Code Quality | Tooling API → `ApexClass` body — regex static analysis detecting SOQL inside for/while loops                                           |
 
 ---
 
@@ -85,13 +85,13 @@ The tool covers the full audit lifecycle: **detect → fix → verify** — all 
 
 **Config-driven rule engine** — `AuditRuleEngine` reads active rules from `Audit_Rule__mdt` and instantiates each class via `Type.forName()`. Adding a new audit rule requires writing one Apex class and adding one metadata record — zero changes to the engine itself.
 
-**Queueable over Batch/Future** — chosen because it supports callouts (`Database.AllowsCallouts`), allows per-rule Platform Event publishing for live progress tracking, and can chain jobs for large orgs.
+**Queueable over Batch/Future** — chosen because it supports callouts (`Database.AllowsCallouts`), allows per-rule Platform Event publishing for live progress tracking.
 
 **OAuth 2.0 Client Credentials Flow** — Tooling API integration uses a proper Named Credential with Client Credentials Flow, not session IDs. This makes the tool safe to package and install in any org without credential leakage.
 
 **Platform Events for real-time UI** — each rule publishes `Audit_Progress__e` on completion; the LWC subscribes via `lightning/empApi`. Scan progress is event-driven: each rule publishes Audit_Progress__e and the LWC subscribes via lightning/empApi. A timed fallback animates the progress bar if events are delayed, and the test-coverage refresh polls the Tooling API for run status.
 
-**Error isolation per rule** — each rule runs inside a try/catch in the engine. One failing rule surfaces as its own finding instead of crashing the entire scan.
+**Error isolation per rule** — each rule runs inside a try/catch in the engine. One failing rule surfaces as its own finding instead of crashing the scan. Governor limit exceptions cannot be caught.
 
 **Coverage refresh via Tooling API** — the dashboard includes a "Run Tests & Refresh Coverage" button that enqueues an async test run for all test classes in the org via Tooling API. No CLI knowledge required.
 
@@ -258,7 +258,7 @@ Expected: all tests pass, all rule classes above 75% coverage.
 ## What Each Rule Detects
 
 **Missing Field Level Security**
-Custom fields with no FLS configured are invisible in the Salesforce UI by default but fully accessible via API. A common compliance gap in orgs that add fields rapidly without following a security review process. The rule queries `FieldPermissions` directly — if no permission set or profile grants Read or Edit on a field, it is flagged High severity.
+Custom fields with no FLS configured are hidden from users in both UI and API, so they are unusable or forgotten. System-mode Apex can still read them. A common compliance gap in orgs that add fields rapidly without following a security review process. The rule queries `FieldPermissions` directly — if no permission set or profile grants Read or Edit on a field, it is flagged High severity.
 
 **Low Test Coverage**
 The `UnusedTestCoverageRule` class implements the Low Test Coverage rule. Apex classes with less than 75% test coverage can block production deployments and may indicate insufficiently tested business logic, increasing the risk of regressions. The rule retrieves coverage data from `ApexCodeCoverageAggregate` through the Tooling API, using the same dataset Salesforce relies on for org-wide code coverage calculations. Anonymous Apex and test classes are excluded from the results.
@@ -299,7 +299,7 @@ The entire remediation is declarative — no Apex, no code deployment required.
 
 ## Author
 
-**Nishika Jain** Salesforce Developer | Agentforce Specialist
+**Nishika Jain** Salesforce Developer
 
 [LinkedIn](https://www.linkedin.com/in/nishikajain09) · [GitHub](https://github.com/nishika2712)
 ---
