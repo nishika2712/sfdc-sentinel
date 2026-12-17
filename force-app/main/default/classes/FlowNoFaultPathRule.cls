@@ -1,97 +1,156 @@
 public class FlowNoFaultPathRule implements IAuditRule {
+  private static final String BASE = 'callout:Sentinel_Tooling_API';
+  private static final String API = '/services/data/v60.0';
+  private static final Integer BATCH_SIZE = 25; // composite subrequest limit
+  private static final List<String> RISKY = new List<String>{
+    'recordCreates',
+    'recordUpdates',
+    'recordDeletes',
+    'actionCalls'
+  };
 
-    public List<AuditFinding> runCheck() {
-        List<AuditFinding> findings = new List<AuditFinding>();
+  public List<AuditFinding> runCheck() {
+    List<AuditFinding> findings = new List<AuditFinding>();
+    String soql =
+      'SELECT ApiName, ActiveVersionId FROM FlowDefinitionView ' +
+      'WHERE IsActive = true AND ProcessType IN (\'Flow\', \'AutoLaunchedFlow\')';
+    String path = API + '/query/?q=' + EncodingUtil.urlEncode(soql, 'UTF-8');
+    List<Map<String, Object>> flows = new List<Map<String, Object>>();
 
-        String query = 'SELECT Id, ApiName, Label, ActiveVersionId ' +
-                'FROM FlowDefinitionView WHERE IsActive = true AND ProcessType = \'Flow\'';
-
-        HttpRequest req = new HttpRequest();
-        req.setEndpoint('callout:Sentinel_Tooling_API/services/data/v60.0/query/?q=' + EncodingUtil.urlEncode(query, 'UTF-8'));
-        req.setMethod('GET');
-        req.setHeader('Content-Type', 'application/json');
-
-        Http http = new Http();
-        HttpResponse res = http.send(req);
-
-        if (res.getStatusCode() != 200) {
-            findings.add(new AuditFinding(
-                'Flow No Fault Path',
-                'Medium',
-                'Automation',
-                'N/A',
-                'N/A',
-                'Could not retrieve Flow data. HTTP Status: ' + res.getStatusCode() + ' Body: ' + res.getBody(),
-                'Verify Named Credential and Tooling API access for FlowDefinitionView.'
-            ));
-            return findings;
-        }
-
-        Map<String, Object> responseMap = (Map<String, Object>) JSON.deserializeUntyped(res.getBody());
-        List<Object> records = (List<Object>) responseMap.get('records');
-
-        for (Object recObj : records) {
-            Map<String, Object> rec = (Map<String, Object>) recObj;
-            String flowApiName = (String) rec.get('ApiName');
-            String activeVersionId = (String) rec.get('ActiveVersionId');
-
-            if (activeVersionId == null) continue;
-
-            // Fetch the full Flow metadata for this version to inspect elements
-            Boolean hasRiskyElementWithoutFault = checkFlowVersionForFaultPaths(activeVersionId);
-
-            if (hasRiskyElementWithoutFault) {
-                findings.add(new AuditFinding(
-                    'Flow No Fault Path',
-                    'Medium',
-                    'Automation',
-                    'Flow',
-                    flowApiName,
-                    'Flow ' + flowApiName + ' has one or more Record/Action elements with no fault connector defined.',
-                    'Add a fault path to handle errors gracefully (e.g., log to a custom object or notify an admin) instead of failing silently.'
-                ));
-            }
-        }
-
+    while (path != null) {
+      HttpResponse res = send('GET', path, null);
+      if (res.getStatusCode() != 200) {
+        findings.add(
+          error('Could not list flows. HTTP ' + res.getStatusCode())
+        );
         return findings;
+      }
+      Map<String, Object> page = (Map<String, Object>) JSON.deserializeUntyped(
+        res.getBody()
+      );
+      for (Object o : (List<Object>) page.get('records')) {
+        Map<String, Object> flow = (Map<String, Object>) o;
+        if (((String) flow.get('ActiveVersionId'))?.startsWith('301') == true)
+          flows.add(flow);
+      }
+      path = (String) page.get('nextRecordsUrl');
     }
 
-    private Boolean checkFlowVersionForFaultPaths(String flowVersionId) {
-        String endpoint = 'callout:Sentinel_Tooling_API/services/data/v60.0/tooling/sobjects/Flow/' + flowVersionId;
-
-        HttpRequest req = new HttpRequest();
-        req.setEndpoint(endpoint);
-        req.setMethod('GET');
-        req.setHeader('Content-Type', 'application/json');
-
-        Http http = new Http();
-        HttpResponse res = http.send(req);
-
-        if (res.getStatusCode() != 200) {
-            return false;
-        }
-
-        Map<String, Object> flowData = (Map<String, Object>) JSON.deserializeUntyped(res.getBody());
-        Map<String, Object> metadata = (Map<String, Object>) flowData.get('Metadata');
-        if (metadata == null) return false;
-
-        List<String> riskyElementKeys = new List<String>{
-            'recordCreates', 'recordUpdates', 'recordDeletes', 'actionCalls'
-        };
-
-        for (String key : riskyElementKeys) {
-            Object elementsObj = metadata.get(key);
-            if (elementsObj == null) continue;
-
-            List<Object> elements = (List<Object>) elementsObj;
-            for (Object elObj : elements) {
-                Map<String, Object> element = (Map<String, Object>) elObj;
-                if (!element.containsKey('faultConnector') || element.get('faultConnector') == null) {
-                    return true;
-                }
-            }
-        }
-
-        return false;
+    for (Integer start = 0; start < flows.size(); start += BATCH_SIZE) {
+      if (Limits.getCallouts() >= Limits.getLimitCallouts() - 5) {
+        findings.add(
+          error(
+            'Stopped near the callout limit. Unchecked flows: ' +
+            (flows.size() - start)
+          )
+        );
+        break;
+      }
+      checkBatch(flows, start, findings);
     }
+    return findings;
+  }
+
+  private void checkBatch(
+    List<Map<String, Object>> flows,
+    Integer start,
+    List<AuditFinding> findings
+  ) {
+    List<Object> subRequests = new List<Object>();
+    Map<String, String> names = new Map<String, String>();
+    for (
+      Integer i = start; i < Math.min(start + BATCH_SIZE, flows.size()); i++
+    ) {
+      String ref = 'f' + i;
+      names.put(ref, (String) flows[i].get('ApiName'));
+      subRequests.add(
+        new Map<String, Object>{
+          'method' => 'GET',
+          'referenceId' => ref,
+          'url' => API +
+          '/tooling/sobjects/Flow/' +
+          (String) flows[i].get('ActiveVersionId')
+        }
+      );
+    }
+
+    HttpResponse res = send(
+      'POST',
+      API + '/tooling/composite',
+      JSON.serialize(
+        new Map<String, Object>{ 'compositeRequest' => subRequests }
+      )
+    );
+    if (res.getStatusCode() != 200) {
+      findings.add(
+        error('Could not read flow metadata. HTTP ' + res.getStatusCode())
+      );
+      return;
+    }
+
+    Map<String, Object> body = (Map<String, Object>) JSON.deserializeUntyped(
+      res.getBody()
+    );
+    for (Object o : (List<Object>) body.get('compositeResponse')) {
+      Map<String, Object> sub = (Map<String, Object>) o;
+      String name = names.get((String) sub.get('referenceId'));
+      if ((Integer) sub.get('httpStatusCode') != 200) {
+        findings.add(error('Could not read metadata for flow ' + name));
+      } else if (lacksFaultPath((Map<String, Object>) sub.get('body'))) {
+        findings.add(
+          new AuditFinding(
+            'Flow No Fault Path',
+            'Medium',
+            'Automation',
+            'Flow',
+            name,
+            'Flow ' +
+              name +
+              ' has Record/Action elements with no fault connector.',
+            'Add a fault path that logs the error or notifies an admin.'
+          )
+        );
+      }
+    }
+  }
+
+  private Boolean lacksFaultPath(Map<String, Object> flowData) {
+    Map<String, Object> metadata = (Map<String, Object>) flowData.get(
+      'Metadata'
+    );
+    if (metadata == null)
+      return false;
+    for (String key : RISKY) {
+      List<Object> elements = (List<Object>) metadata.get(key);
+      if (elements == null)
+        continue;
+      for (Object el : elements) {
+        if (((Map<String, Object>) el).get('faultConnector') == null)
+          return true;
+      }
+    }
+    return false;
+  }
+
+  private HttpResponse send(String method, String path, String body) {
+    HttpRequest req = new HttpRequest();
+    req.setEndpoint(BASE + path);
+    req.setMethod(method);
+    req.setHeader('Content-Type', 'application/json');
+    if (body != null)
+      req.setBody(body);
+    return new Http().send(req);
+  }
+
+  private AuditFinding error(String message) {
+    return new AuditFinding(
+      'Flow No Fault Path',
+      'Medium',
+      'Automation',
+      'N/A',
+      'N/A',
+      message,
+      'Check the Named Credential, Tooling API access and org limits.'
+    );
+  }
 }
