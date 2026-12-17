@@ -1,45 +1,65 @@
 public class MissingFLSRule implements IAuditRule {
+  public List<AuditFinding> runCheck() {
+    List<String> objectsToCheck = new List<String>{
+      'Account',
+      'Opportunity',
+      'Contact'
+    };
+    // lower-case "Object.Field" -> [object, field]
+    Map<String, List<String>> candidates = new Map<String, List<String>>();
 
-    public List<AuditFinding> runCheck() {
-        List<AuditFinding> findings = new List<AuditFinding>();
-
-        // Step 1: Get all custom fields on key objects (start with Account, Opportunity, Contact for v1 scope)
-        List<String> objectsToCheck = new List<String>{ 'Account', 'Opportunity', 'Contact' };
-
-        for (String objApiName : objectsToCheck) {
-            Schema.SObjectType sObjType = Schema.getGlobalDescribe().get(objApiName);
-            if (sObjType == null) continue;
-
-            Map<String, Schema.SObjectField> fieldMap = sObjType.getDescribe().fields.getMap();
-
-            for (String fieldApiName : fieldMap.keySet()) {
-                // Only check custom fields (they end in __c)
-                if (!fieldApiName.endsWith('__c')) continue;
-
-                String fullFieldName = objApiName + '.' + fieldApiName;
-
-                // Step 2: Check FieldPermissions for any grant on this field
-                Integer grantCount = [
-                    SELECT COUNT()
-                    FROM FieldPermissions
-                    WHERE Field = :fullFieldName
-                    AND (PermissionsRead = true OR PermissionsEdit = true)
-                ];
-
-                if (grantCount == 0) {
-                    findings.add(new AuditFinding(
-                        'Missing Field Level Security',
-                        'High',
-                        'Security',
-                        objApiName,
-                        fieldApiName,
-                        'Field ' + fullFieldName + ' has no Field-Level Security granted on any Profile or Permission Set.',
-                        'Add this field to at least one Permission Set or Profile with appropriate Read/Edit access.'
-                    ));
-                }
-            }
-        }
-
-        return findings;
+    for (String objName : objectsToCheck) {
+      for (
+        Schema.SObjectField field : Schema.getGlobalDescribe()
+          .get(objName)
+          .getDescribe()
+          .fields.getMap()
+          .values()
+      ) {
+        Schema.DescribeFieldResult d = field.getDescribe();
+        // skip standard fields and fields that cannot carry FLS (e.g. required ones)
+        if (!d.isCustom() || !d.isPermissionable())
+          continue;
+        String fullName = objName + '.' + d.getName();
+        candidates.put(
+          fullName.toLowerCase(),
+          new List<String>{ objName, d.getName() }
+        );
+      }
     }
+
+    // One query for all fields. Edit access implies Read, so Read is enough.
+    Set<String> granted = new Set<String>();
+    for (FieldPermissions fp : [
+      SELECT Field
+      FROM FieldPermissions
+      WHERE SobjectType IN :objectsToCheck AND PermissionsRead = TRUE
+    ]) {
+      granted.add(fp.Field.toLowerCase());
+    }
+
+    List<AuditFinding> findings = new List<AuditFinding>();
+    for (String key : candidates.keySet()) {
+      if (granted.contains(key))
+        continue;
+      String objName = candidates.get(key)[0];
+      String fieldName = candidates.get(key)[1];
+      findings.add(
+        new AuditFinding(
+          'Missing Field Level Security',
+          'High',
+          'Security',
+          objName,
+          fieldName,
+          'Field ' +
+            objName +
+            '.' +
+            fieldName +
+            ' has no Field-Level Security granted on any Profile or Permission Set.',
+          'Grant Read access through a Permission Set, or remove the field if unused.'
+        )
+      );
+    }
+    return findings;
+  }
 }
